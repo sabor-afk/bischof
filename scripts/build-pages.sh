@@ -22,4 +22,5 @@ python3 scripts/optimize-pages.py
 if [[ "${CF_PAGES_BRANCH:-}" == "site-bischof-v2" && "${BISCHOF_PUBLIC_INDEX:-0}" == "1" ]]; then
   python3 scripts/production-seo.py
 fi
+python3 scripts/validate-pages.py
 echo "Bischof V2: build em dist/ concluída."

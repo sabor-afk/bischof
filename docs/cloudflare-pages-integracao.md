@@ -1,10 +1,15 @@
-# Integração nativa com Cloudflare Pages
+# Bischof V2
 
-Projeto existente: bischof. Branch de produção: site-bischof-v2.
-Build: bash scripts/build-pages.sh. Saída: dist. Raiz: repositório.
+A versão de homologação usa bischof-v2-teste. Execute bash scripts/build-pages.sh na raiz e publique somente dist. O build testa páginas, links, âncoras, imagens do catálogo e sintaxe JavaScript. O workflow do GitHub apenas valida.
 
-Antes da conexão oficial, testar a branch de revisão em projeto Pages separado, sem domínio personalizado, e comparar com o site publicado, especialmente catálogo, formulário, marcas e rotas. O catálogo neste repositório é o arquivo existente, não uma atualização de dezembro validada.
+## Domínio oficial
 
-A compilação padrão mantém noindex. Após confirmar domínio oficial, redirecionamentos e versão correta, adicionar apenas no ambiente Produção da Cloudflare a variável BISCHOF_PUBLIC_INDEX=1. O script exige também CF_PAGES_BRANCH=site-bischof-v2; previews permanecem noindex. Verificar cabeçalhos HTTP, canonical e sitemap após o deploy. O catálogo interativo antigo não entra no sitemap até revisão específica. Configurar redirecionamento do hostname pages.dev para domínio oficial no painel, sem afetar previews.
+1. Confirme o projeto de produção e a branch site-bischof-v2 no Pages. Registre o deploy anterior para reversão. Preserve os registros de e-mail e os demais serviços DNS.
+2. Confira bischof.com.br, certificado HTTPS e redirecionamentos de www e do hostname público pages.dev. Preserve caminhos e consultas, sem redirecionar as prévias.
+3. Somente com o domínio oficial validado, configure BISCHOF_PUBLIC_INDEX=1 no ambiente de produção e faça novo deploy. A branch também precisa ser site-bischof-v2.
+4. Confira robots.txt, sitemap.xml, canonical e ausência de noindex no domínio oficial nas quatro páginas do sitemap. A página temporária da Sabor do Alemão e a 404 permanecem fora da indexação.
+5. Verifique a propriedade no Search Console e envie https://bischof.com.br/sitemap.xml. Confira o site no Perfil da Empresa.
 
-A GitHub Action apenas valida o build; não publica. Não conectar produção antes de incorporar este PR.
+## Verificação manual
+
+Teste o catálogo PT/EN, o PDF, o mapa, o link de avaliação, o formulário até a abertura do WhatsApp e uma URL inexistente. Não envie dados durante o teste. Se houver regressão, restaure o deploy anterior.

@@ -16,33 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Preparar V2 para Cloudflare Pages
         run: bash scripts/build-pages.sh
-      - name: Validar arquivos e links locais
-        shell: bash
+      - name: Simular SEO oficial sem publicar
         run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from html.parser import HTMLParser
-          from pathlib import Path
-          from urllib.parse import urlsplit, unquote
-
-          root = Path("dist")
-          class LocalRefs(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.refs = []
-              def handle_starttag(self, tag, attrs):
-                  for k, v in attrs:
-                      if k in {"src", "href"} and v:
-                          u = urlsplit(v)
-                          if not u.scheme and not u.netloc and u.path and not u.path.startswith(("#", "data:", "mailto:", "tel:")):
-                              normalized = unquote(u.path.lstrip("/"))
-                              if normalized:
-                                  self.refs.append(normalized)
-          for path in (root / "index.html", root / "formulario-bischof.html", root / "privacidade.html", root / "404.html"):
-              parser = LocalRefs()
-              parser.feed(path.read_text(encoding="utf-8"))
-              missing = [s for s in parser.refs if not (root / s).is_file() and not (path.parent / s).is_file()]
-              if missing:
-                  raise SystemExit(f"{path}: caminhos ausentes {missing}")
-          print("V2: paginas, recursos locais e sintaxe JS validados.")
-          PY
+          CF_PAGES_BRANCH=site-bischof-v2 BISCHOF_PUBLIC_INDEX=1 bash scripts/build-pages.sh
+          test -s dist/sitemap.xml
