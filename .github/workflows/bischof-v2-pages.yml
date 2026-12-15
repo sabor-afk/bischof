@@ -23,7 +23,7 @@ jobs:
           CF_PAGES_BRANCH=site-bischof-v2 BISCHOF_PUBLIC_INDEX=1 bash scripts/build-pages.sh
           test -s dist/sitemap.xml
       - name: Publicar a entrega aprovada de dezembro no Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/site-bischof-v2' && github.event.head_commit.message == 'Publicar V2 aprovada em bischof.com.br (2026-12-15)'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/site-bischof-v2' && github.event.before == '07bd6ff2d4bb5ee0343ce39625c5f7d025568997'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
