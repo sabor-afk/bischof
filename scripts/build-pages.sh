@@ -17,4 +17,8 @@ for file in index.html formulario-bischof.html privacidade.html 404.html _header
   test -s "dist/$file"
 done
 for js in dist/js/*.mjs; do node --check "$js"; done
+# Production SEO is explicitly enabled only for the official branch.
+if [[ "${CF_PAGES_BRANCH:-}" == "site-bischof-v2" && "${BISCHOF_PUBLIC_INDEX:-0}" == "1" ]]; then
+  python3 scripts/production-seo.py
+fi
 echo "Bischof V2: build em dist/ concluída."
