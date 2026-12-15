@@ -1,50 +1,25 @@
-name: Bischof V2 | Cloudflare Pages
+name: Bischof V2 | Validar build
 
 on:
-  push:
+  pull_request:
     branches:
       - site-bischof-v2
-    paths:
-      - "site-v2/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: bischof-v2-pages
-  cancel-in-progress: false
-
 jobs:
-  publicar-v2:
-    name: Validar e publicar V2
+  validar-v2:
     runs-on: ubuntu-latest
     steps:
-      - name: Obter branch de testes
-        uses: actions/checkout@v4
-
-      - name: Preparar site com arquivos oficiais
+      - uses: actions/checkout@v4
+      - name: Preparar V2 para Cloudflare Pages
+        run: bash scripts/build-pages.sh
+      - name: Validar arquivos e links locais
         shell: bash
         run: |
           set -euo pipefail
-          test -s site-v2/index.html
-          test -s site-v2/formulario-bischof.html
-          test -s site-v2/privacidade.html
-          test -s site-v2/404.html
-          test -s site-v2/js/site-v2.mjs
-          mkdir -p dist/img dist/pdf
-          cp -R site-v2/. dist/
-          for logo in logo-sabor-do-alemao.webp logo-delicks.webp logo-disk-salgadinhos.webp logo-serra-da-canastra.webp logo-daniza.webp logo-mein-haus.webp logo-italiana-gourmet.webp og-image-bischof.webp; do
-            test -s "img/$logo"
-            cp "img/$logo" "dist/img/$logo"
-          done
-          test -s catalogo-interativo.html
-          test -s pdf/catalogo-bischof.pdf
-          cp catalogo-interativo.html dist/
-          cp pdf/catalogo-bischof.pdf dist/pdf/
-          test -s dist/img/og-image-bischof.webp
-          grep -q 'X-Robots-Tag: noindex' dist/_headers
-          grep -q 'content="noindex,nofollow,noarchive"' dist/index.html
-          for js in dist/js/*.mjs; do node --check "$js"; done
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
@@ -71,11 +46,3 @@ jobs:
                   raise SystemExit(f"{path}: caminhos ausentes {missing}")
           print("V2: paginas, recursos locais e sintaxe JS validados.")
           PY
-
-      - name: Publicar no projeto Cloudflare existente
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4"
-          command: pages deploy dist --project-name=bischof --branch=${{ vars.BISCHOF_PAGES_PRODUCTION_BRANCH || 'main' }}
