@@ -1,0 +1,24 @@
+// Only this preview alias may update this single catalog file.
+const origin='https://preview-catalogo-admin.bischof-v2-teste.pages.dev';
+const branch='preview/catalogo-admin';
+const url='https://api.github.com/repos/sabor-afk/bischof/contents/catalogo/produtos.json';
+const reply=(status,message)=>Response.json({message},{status,headers:{'Cache-Control':'no-store'}});
+export async function onRequest({request,env}){
+ const configured=new URL(request.url).origin===origin&&env.CATALOG_GITHUB_TOKEN&&env.CATALOG_PUBLISH_KEY?.length>=32;
+ if(request.method==='GET')return reply(configured?200:503,configured?'ready':'disabled');
+ if(!configured||request.method!=='POST'||request.headers.get('Origin')!==origin||request.headers.get('Content-Type')!=='application/json')return reply(403,'Publicação indisponível.');
+ const enc=new TextEncoder(),hash=s=>crypto.subtle.digest('SHA-256',enc.encode(s));
+ if(!crypto.subtle.timingSafeEqual(await hash(request.headers.get('Authorization')||''),await hash('Bearer '+env.CATALOG_PUBLISH_KEY)))return reply(403,'Chave inválida.');
+ if(Number(request.headers.get('Content-Length'))>4800000)return reply(413,'Arquivo grande demais.');
+ try{
+ const {items,revision}=await request.json();
+ if(!/^[a-f0-9]{40}$/.test(revision)||!Array.isArray(items)||!items.length||items.some(x=>!x.code||!x.name||x.hidden||x.archived))return reply(400,'Confira os produtos.');
+ const bytes=enc.encode(JSON.stringify(items,null,2)+'\n');
+ if(bytes.length>4500000)return reply(413,'Reduza o tamanho das fotos.');
+ let binary='';for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+ const r=await fetch(url,{method:'PUT',headers:{'User-Agent':'Bischof-Catalogo','Content-Type':'application/json','Authorization':'Bearer '+env.CATALOG_GITHUB_TOKEN},body:JSON.stringify({branch,sha:revision,content:btoa(binary),message:'Atualiza catálogo de testes pelo painel'})});
+ if(r.status===409||r.status===422)return reply(409,'A versão mudou. Atualize a página e revise as alterações.');
+ if(!r.ok)return reply(502,'GitHub recusou a publicação. Confira as permissões da integração.');
+ return Response.json({revision:(await r.json()).content.sha},{headers:{'Cache-Control':'no-store'}});
+ }catch{return reply(400,'Não foi possível enviar os produtos.')}
+}

@@ -12,6 +12,7 @@ for logo in logo-sabor-do-alemao.webp logo-delicks.webp logo-disk-salgadinhos.we
   fi
 done
 cp catalogo-interativo.html dist/
+node scripts/catalog-data.cjs
 npm install --prefix .catalog-tools --no-audit --no-fund --ignore-scripts @sparticuz/chromium@131.0.1 puppeteer-core@23.11.1
 NODE_PATH="$PWD/.catalog-tools/node_modules" node scripts/catalog-pdf.cjs
 for file in index.html formulario-bischof.html privacidade.html 404.html _headers robots.txt js/site-v2.mjs catalogo-interativo.html pdf/catalogo-bischof.pdf; do
