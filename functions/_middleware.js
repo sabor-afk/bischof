@@ -1,13 +1,13 @@
-const base='https://preview-catalogo-admin.bischof-v2-teste.pages.dev';
+const base='https://bischof.com.br';
 const api='https://api.github.com/repos/sabor-afk/bischof';
-const branch='preview/catalogo-admin';
+const branch='site-bischof-v2';
 const cookie='__Host-bischof-panel';
 const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
 const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','X-Frame-Options':'DENY'};
 async function sign(secret,value){
  const k=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- return hex(await crypto.subtle.sign('HMAC',k,enc.encode('bischof:preview:'+value)));
+ return hex(await crypto.subtle.sign('HMAC',k,enc.encode('bischof:production:'+value)));
 }
 async function same(a,b){
  const digest=v=>crypto.subtle.digest('SHA-256',enc.encode(v));
@@ -15,7 +15,7 @@ async function same(a,b){
 }
 const login=bad=>new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entrar | Bischof</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#062f30;font:16px system-ui;color:#063334;min-height:100dvh;display:grid;place-items:center;padding:18px}form{background:#faf9f4;width:min(100%,420px);padding:clamp(22px,5vw,38px);border-radius:18px}h1{font-size:30px;letter-spacing:-1px;margin:12px 0}small{color:#07685c;letter-spacing:1px;font-weight:700}input,button{display:block;width:100%;font:inherit;padding:14px;border-radius:8px;border:1px solid #bdcecc;margin:8px 0 16px}button{background:#20d4c2;font-weight:700;cursor:pointer}a{color:#00695e}p{line-height:1.45}label{font-weight:600}</style>
-<form method="post" action="/painel-catalogo"><small>BISCHOF · AMBIENTE DE TESTES</small><h1>Gestão do catálogo</h1><p>Entre com a chave de publicação cadastrada no Cloudflare.</p>${bad?'<p role="alert">Chave inválida. Tente novamente.</p>':''}<label>Chave de publicação<input type="password" name="key" autocomplete="current-password" required></label><button>Entrar no painel</button><a href="/catalogo-interativo">Ver catálogo público ↗</a></form></html>`,{status:bad?401:200,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}});
+<form method="post" action="/painel-catalogo"><small>BISCHOF · SITE OFICIAL</small><h1>Gestão do catálogo</h1><p>Entre com a chave de publicação cadastrada no Cloudflare.</p>${bad?'<p role="alert">Chave inválida. Tente novamente.</p>':''}<label>Chave de publicação<input type="password" name="key" autocomplete="current-password" required></label><button>Entrar no painel</button><a href="/catalogo-interativo">Ver catálogo público ↗</a></form></html>`,{status:bad?401:200,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}});
 export async function onRequest(ctx){
  const {request:r,env}=ctx,u=new URL(r.url);
  const path=decodeURIComponent(u.pathname).replace(/\\/g,'/').replace(/\/+$/,'').toLowerCase();

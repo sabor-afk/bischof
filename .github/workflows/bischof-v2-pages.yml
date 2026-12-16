@@ -1,4 +1,4 @@
-name: Bischof V2 | Validar build
+name: Bischof V2 | Cloudflare Pages
 
 on:
   push:
@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: bischof-v2-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   validar-v2:
     runs-on: ubuntu-latest
@@ -18,12 +22,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Preparar V2 para Cloudflare Pages
         run: bash scripts/build-pages.sh
-      - name: Simular SEO oficial sem publicar
+      - name: Validar catálogo e SEO oficial
         run: |
           CF_PAGES_BRANCH=site-bischof-v2 BISCHOF_PUBLIC_INDEX=1 bash scripts/build-pages.sh
           test -s dist/sitemap.xml
-      - name: Publicar a entrega aprovada de dezembro no Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/site-bischof-v2' && github.event.before == '07bd6ff2d4bb5ee0343ce39625c5f7d025568997'
+      - name: Publicar V2 e catálogo oficial
+        if: github.event_name == 'push' && github.ref == 'refs/heads/site-bischof-v2'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

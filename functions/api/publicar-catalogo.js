@@ -1,6 +1,6 @@
-// Only this preview alias may update this single catalog file.
-const origin='https://preview-catalogo-admin.bischof-v2-teste.pages.dev';
-const branch='preview/catalogo-admin';
+// Only the official site may update this single catalog file.
+const origin='https://bischof.com.br';
+const branch='site-bischof-v2';
 const url='https://api.github.com/repos/sabor-afk/bischof/contents/catalogo/produtos.json';
 const reply=(status,message)=>Response.json({message},{status,headers:{'Cache-Control':'no-store'}});
 let verifiedUntil=0;
@@ -44,7 +44,7 @@ export async function onRequest({request,env}){
  const bytes=enc.encode(serialized);
  if(bytes.length>4500000)return reply(413,'Reduza o tamanho das fotos.');
  let binary='';for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
- const r=await fetch(url,{method:'PUT',headers:{'User-Agent':'Bischof-Catalogo','Content-Type':'application/json','Authorization':'Bearer '+env.CATALOG_GITHUB_TOKEN.trim()},body:JSON.stringify({branch,sha:revision,content:btoa(binary),message:testOnly?'Valida publicação do painel sem alterar produtos':'Atualiza catálogo de testes pelo painel'})});
+ const r=await fetch(url,{method:'PUT',headers:{'User-Agent':'Bischof-Catalogo','Content-Type':'application/json','Authorization':'Bearer '+env.CATALOG_GITHUB_TOKEN.trim()},body:JSON.stringify({branch,sha:revision,content:btoa(binary),message:testOnly?'Valida publicação do painel sem alterar produtos':'Atualiza catálogo oficial pelo painel'})});
  if(r.status===409||r.status===422)return reply(409,'A versão mudou. Atualize a página e revise as alterações.');
  if(!r.ok)return reply(502,'GitHub recusou a publicação. Confira as permissões da integração.');
  return Response.json({revision:(await r.json()).content.sha},{headers:{'Cache-Control':'no-store'}});
