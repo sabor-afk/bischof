@@ -178,19 +178,25 @@ function editArts(v){
  arts.forEach((a,i)=>{
  const card=document.createElement('div');card.className='artEdit';
  const field=(k,label,max=140)=>'<label>'+label+'<input data-field="'+k+'" maxlength="'+max+'" value="'+esc(a[k])+'"></label>';
- card.innerHTML='<img draggable=true src="'+esc(a.src)+'" alt="Arte '+(i+1)+'"><div class=artFields><b>Arte '+(i+1)+(a.hidden?' · Oculta':'')+'</b>'+field('title','Título opcional',60)+field('description','Descrição opcional')+'<details><summary>Versão em inglês</summary>'+field('enTitle','Título',60)+field('enDescription','Descrição')+'</details><label>Posição<select data-field=brand><option value="">Fim dos produtos, antes da contracapa</option>'+unique('brand').map(b=>'<option value="'+esc(b)+'" '+(b===a.brand?'selected':'')+'>Após '+esc(b)+'</option>').join('')+'</select></label><label>Categoria de referência<select data-field=category><option value="">Todas</option>'+opts([...new Set(data.filter(x=>!a.brand||x.brand===a.brand).map(x=>x.cat))],a.category)+'</select></label><label><input type=checkbox data-field=pdf '+(a.pdf?'checked':'')+'> Incluir nos PDFs</label><div class=artBtns><button '+(!i?'disabled':'')+'>↑ Subir</button><button '+(i===arts.length-1?'disabled':'')+'>↓ Descer</button><button>'+(a.hidden?'Exibir':'Ocultar')+'</button><button>Excluir</button></div></div>';
+ card.innerHTML='<img draggable=true src="'+esc(a.src)+'" alt="Arte '+(i+1)+'"><div class=artFields><b>Arte '+(i+1)+(a.hidden?' · Oculta':'')+'</b>'+field('title','Título opcional',60)+field('description','Descrição opcional')+'<details><summary>Versão em inglês</summary>'+field('enTitle','Título',60)+field('enDescription','Descrição')+'</details><label>Posição<select data-field=brand><option value="">Fim dos produtos, antes da contracapa</option>'+unique('brand').map(b=>'<option value="'+esc(b)+'" '+(b===a.brand?'selected':'')+'>Após '+esc(b)+'</option>').join('')+'</select></label><label>Categoria de referência<select data-field=category><option value="">Todas</option>'+opts([...new Set(data.filter(x=>!a.brand||x.brand===a.brand).map(x=>x.cat))],a.category)+'</select></label><label><input type=checkbox data-field=pdf '+(a.pdf?'checked':'')+'> Incluir nos PDFs</label><div class=artBtns><button type=button>Substituir imagem</button><button '+(!i?'disabled':'')+'>↑ Subir</button><button '+(i===arts.length-1?'disabled':'')+'>↓ Descer</button><button>'+(a.hidden?'Exibir':'Ocultar')+'</button><button>Excluir</button></div></div>';
  const update=(patch,refresh=false)=>{const next=arts.slice();next[i]={...next[i],...patch};if(!save(data,next)||refresh)render()};
  card.querySelectorAll('[data-field]').forEach(f=>f.onchange=()=>{const k=f.dataset.field;if(k==='brand')update({brand:f.value,category:''},true);else update({[k]:k==='pdf'?f.checked:f.value})});
  const move=(start,end)=>{if(!Number.isInteger(start)||start===end)return;const next=arts.slice();next.splice(end,0,next.splice(start,1)[0]);commit(next)};
  card.querySelector('img').ondragstart=e=>{from=i;e.dataTransfer.setData('text/plain',String(i))};
  card.ondragend=()=>from=undefined;card.ondragover=e=>e.preventDefault();card.ondrop=e=>{e.preventDefault();move(from,i);from=undefined};
- const [up,down,toggle,remove]=card.querySelectorAll('button');
+ const [replace,up,down,toggle,remove]=card.querySelectorAll('button');
+ const picker=document.createElement('input');
+ picker.type='file';picker.hidden=true;picker.accept=el('addArt').accept;card.append(picker);
+ replace.onclick=()=>picker.click();
+ picker.onchange=()=>readArts(picker,i);
  up.onclick=()=>move(i,i-1);down.onclick=()=>move(i,i+1);toggle.onclick=()=>update({hidden:!a.hidden},true);
  remove.onclick=()=>{if(confirm('Excluir esta arte do rascunho?'))commit(arts.filter((_,j)=>j!==i))};
  v.append(card)
  });
- el('addArt').onchange=async e=>{
- const input=e.target,pending=[];input.disabled=true;
+ el('addArt').onchange=e=>readArts(e.target);
+ async function readArts(input,index){
+ if(!input.files.length||input.disabled)return;
+ const pending=[];input.disabled=true;
  try{
  for(const file of input.files){
  const im=await createImageBitmap(file),c=document.createElement('canvas'),ratio=Math.min(1,2000/Math.max(im.width,im.height));
@@ -199,7 +205,9 @@ function editArts(v){
  pending.push({...defaultArts[0],src})
  }
  if(!input.isConnected)return;
- const next=[...arts,...pending];
+ const next=arts.slice();
+ if(index===undefined)next.push(...pending);
+ else next[index]={...next[index],src:pending[0].src};
  if(new Blob([JSON.stringify({items:data.filter(x=>!x.hidden&&!x.archived),arts:next.filter(a=>!a.hidden)},null,2)]).size>=4500000)return alert('As imagens excedem o limite de publicação. Reduza o tamanho ou envie menos arquivos.');
  commit(next)
  }catch{alert('Não foi possível ler a imagem. Use JPG, PNG ou WebP.')}finally{input.disabled=false;input.value=''}
