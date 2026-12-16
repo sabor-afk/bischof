@@ -44,7 +44,7 @@ const file='dist/catalogo-interativo.html',admin='dist/painel-catalogo.html';
 let html=fs.readFileSync(file,'utf8');
 for(const l of ['pt','en']){
  const start=html.indexOf('<div class=brandIndex>',html.indexOf('id="products-'+l+'"'));
- const end=html.indexOf('<div class="sheet"><section class="page" data-screen-label="Contracapa"',start);
+ const end=html.indexOf('<div class="opening closing"',start);
  if(start<0||end<0)throw Error('Modelo de catálogo inválido');
  html=html.slice(0,start)+render(l==='en')+html.slice(end);
 }

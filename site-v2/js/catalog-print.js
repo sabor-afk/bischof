@@ -33,7 +33,7 @@ window.catalogPrint = async function(root, english, draft=false){
  `;
  const add=(parent,cls,text)=>{let d=document.createElement('div');d.className=cls;if(text)d.textContent=text;parent.append(d);return d};
  const pages=draft?all(root,'.bookend iframe').map(f=>f.contentDocument?.querySelector('.page')):all(root,'.page');
- if(pages.length!==3||pages.some(x=>!x))throw Error('Abertura ainda não carregada');
+ if(pages.length!==4||pages.some(x=>!x))throw Error('Abertura ainda não carregada');
  const copy=(p,n)=>{const c=n.cloneNode(true);c.removeAttribute('id');p.append(c);return c};
  const art=n=>{const el=copy(add(out,'paper'),n);all(el,'[data-img]').forEach(im=>im.src='/catalogo-hd/'+im.dataset.img.padStart(2,'0')+'.webp')};
  document.getElementById('printBook')?.remove();out.append(style);document.body.append(out);
@@ -85,14 +85,18 @@ window.catalogPrint = async function(root, english, draft=false){
   }
  }
  art(pages[2]);
+ const photoPage=out.lastElementChild;
+ const productPages=all(out,'.paper').slice(2,-1);
+ if(productPages.length>2)out.insertBefore(photoPage,productPages[2]);
+ art(pages[3]);
  const count=all(out,'.paper').length;
- all(out,'.number').forEach((n,i)=>n.textContent=(i+3)+' / '+count);
+ all(out,'.number').forEach((n,i)=>n.textContent=(all(out,'.paper').indexOf(n.closest('.paper'))+1)+' / '+count);
  const imgs=all(out,'img');await Promise.all(imgs.map(im=>{im.loading='eager';return im.decode()}));
  const cache=new Map();
  for(const im of imgs){
   const key=im.src;
   const large=im.hasAttribute('data-img');
-  if(large&&!['0','1','34'].includes(im.dataset.img))continue;
+  if(large&&!['0','1','24','34'].includes(im.dataset.img))continue;
   if(!cache.has(key)){
    const c=document.createElement('canvas'),ratio=Math.min(1,(large?2500:320)/Math.max(im.naturalWidth,im.naturalHeight));
    c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));
