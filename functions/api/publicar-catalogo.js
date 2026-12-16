@@ -3,9 +3,27 @@ const origin='https://preview-catalogo-admin.bischof-v2-teste.pages.dev';
 const branch='preview/catalogo-admin';
 const url='https://api.github.com/repos/sabor-afk/bischof/contents/catalogo/produtos.json';
 const reply=(status,message)=>Response.json({message},{status,headers:{'Cache-Control':'no-store'}});
+let verifiedUntil=0;
+async function checkGitHub(token){
+ if(Date.now()<verifiedUntil)return true;
+ try{
+  const result=await fetch(url+'?ref='+encodeURIComponent(branch),{
+   headers:{'User-Agent':'Bischof-Catalogo','Authorization':'Bearer '+token,Accept:'application/vnd.github.object+json'},redirect:'error'
+  });
+  if(!result.ok)return false;
+  const file=await result.json();
+  if(file.type!=='file'||file.path!=='catalogo/produtos.json')return false;
+  verifiedUntil=Date.now()+120000;
+  return true;
+ }catch{return false}
+}
 export async function onRequest({request,env}){
  const configured=new URL(request.url).origin===origin&&env.CATALOG_GITHUB_TOKEN&&env.CATALOG_PUBLISH_KEY?.length>=32;
- if(request.method==='GET')return reply(configured?200:503,configured?'ready':'disabled');
+ if(request.method==='GET'){
+  if(!configured)return reply(503,'disabled');
+  if(!await checkGitHub(env.CATALOG_GITHUB_TOKEN))return reply(503,'github-unavailable');
+  return reply(200,'ready');
+ }
  if(!configured||request.method!=='POST'||request.headers.get('Origin')!==origin||request.headers.get('Content-Type')!=='application/json')return reply(403,'Publicação indisponível.');
  const enc=new TextEncoder(),hash=s=>crypto.subtle.digest('SHA-256',enc.encode(s));
  if(!crypto.subtle.timingSafeEqual(await hash(request.headers.get('Authorization')||''),await hash('Bearer '+env.CATALOG_PUBLISH_KEY)))return reply(403,'Chave inválida.');
