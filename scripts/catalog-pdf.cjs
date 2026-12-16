@@ -18,10 +18,17 @@ const fs = require('node:fs/promises');
  const pages=await page.evaluate(async l=>{
  document.documentElement.lang=l;document.title=l==='pt'?'Bischof | Catálogo de produtos':'Bischof | Product catalog';
  const root=document.getElementById(l);if(!root.querySelector('.line'))throw Error('Empty catalog');
- return await window.catalogPrint(root,l==='en');
+ const count=await window.catalogPrint(root,l==='en');
+ const book=document.querySelector('#printBook');
+ const codes=(el,sel)=>Array.from(el.querySelectorAll(sel),c=>c.textContent.trim()).sort();
+ if(JSON.stringify(codes(root,'.line code'))!==JSON.stringify(codes(book,'.skuRow code')))throw Error('Product mismatch');
+ if(book.querySelectorAll('.artPrint').length!==root.querySelectorAll('.presentation[data-pdf="1"]').length)throw Error('Art mismatch');
+ if(!Array.from(book.querySelectorAll('img')).every(im=>im.complete&&im.naturalWidth>0))throw Error('Invalid print image');
+ return count;
  },lang);
  const path='dist/pdf/catalogo-bischof'+(lang==='en'?'-en':'')+'.pdf';
  const bytes=await page.pdf({path,printBackground:true,preferCSSPageSize:true,timeout:60000});
+ if(Buffer.from(bytes).subarray(0,5).toString()!=="%PDF-"||!Buffer.from(bytes).subarray(-100).includes("%%EOF"))throw Error("Invalid PDF");
  if(bytes.length>25000000||bytes.length<100000)throw Error('Invalid PDF size');
  console.log(lang,pages,bytes.length);await page.close();
  }
