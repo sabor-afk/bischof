@@ -30,12 +30,20 @@ export async function onRequest({request,env}){
  if(!crypto.subtle.timingSafeEqual(await hash(request.headers.get('Authorization')||''),await hash('Bearer '+env.CATALOG_PUBLISH_KEY)))return reply(403,'Chave inválida.');
  if(Number(request.headers.get('Content-Length'))>4800000)return reply(413,'Arquivo grande demais.');
  try{
- const {items,revision}=await request.json();
+ const {items,revision,testOnly}=await request.json();
  if(!/^[a-f0-9]{40}$/.test(revision)||!Array.isArray(items)||!items.length||items.some(x=>!x.code||!x.name||x.hidden||x.archived))return reply(400,'Confira os produtos.');
- const bytes=enc.encode(JSON.stringify(items,null,2)+'\n');
+ let serialized=JSON.stringify(items,null,2)+'\n';
+ if(testOnly===true){
+  const latest=await fetch(url+'?ref='+encodeURIComponent(branch),{headers:{'User-Agent':'Bischof-Catalogo','Authorization':'Bearer '+env.CATALOG_GITHUB_TOKEN.trim(),Accept:'application/vnd.github.raw+json'},redirect:'manual'});
+  if(!latest.ok)return reply(502,'Falha ao consultar a versão atual.');
+  const raw=await latest.text();
+  if(JSON.stringify(JSON.parse(raw))!==JSON.stringify(items))return reply(409,'A lista mudou. Recarregue o painel.');
+  serialized=raw.trimEnd()+(raw.endsWith('\n\n')?'\n':'\n\n');
+ }
+ const bytes=enc.encode(serialized);
  if(bytes.length>4500000)return reply(413,'Reduza o tamanho das fotos.');
  let binary='';for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
- const r=await fetch(url,{method:'PUT',headers:{'User-Agent':'Bischof-Catalogo','Content-Type':'application/json','Authorization':'Bearer '+env.CATALOG_GITHUB_TOKEN.trim()},body:JSON.stringify({branch,sha:revision,content:btoa(binary),message:'Atualiza catálogo de testes pelo painel'})});
+ const r=await fetch(url,{method:'PUT',headers:{'User-Agent':'Bischof-Catalogo','Content-Type':'application/json','Authorization':'Bearer '+env.CATALOG_GITHUB_TOKEN.trim()},body:JSON.stringify({branch,sha:revision,content:btoa(binary),message:testOnly?'Valida publicação do painel sem alterar produtos':'Atualiza catálogo de testes pelo painel'})});
  if(r.status===409||r.status===422)return reply(409,'A versão mudou. Atualize a página e revise as alterações.');
  if(!r.ok)return reply(502,'GitHub recusou a publicação. Confira as permissões da integração.');
  return Response.json({revision:(await r.json()).content.sha},{headers:{'Cache-Control':'no-store'}});
