@@ -74,6 +74,16 @@ window.catalogPrint = async function(root, english, draft=false){
  }
  }
  }
+ // Distribute complete brands across the last spread when only one column is used.
+ if(next){
+  const headings=all(col,'.bh');
+  if(headings.length>1){
+   const target=col.getBoundingClientRect().height/2;
+   const split=headings.slice(1).sort((a,b)=>Math.abs(a.offsetTop-target)-Math.abs(b.offsetTop-target))[0];
+   while(split.nextSibling)next.append(split.nextSibling);
+   next.prepend(split);
+  }
+ }
  art(pages[2]);
  const count=all(out,'.paper').length;
  all(out,'.number').forEach((n,i)=>n.textContent=(i+3)+' / '+count);
