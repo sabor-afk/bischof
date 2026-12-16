@@ -169,6 +169,7 @@ function lang(l){
  const jump=document.getElementById('jump-products');
  jump.href='#products-'+l;
  jump.textContent=l==='pt'?'Produtos ↓':'Products ↓';
+ document.querySelector('.pdf').href=l==='pt'?'/pdf/catalogo-bischof.pdf':'/pdf/catalogo-bischof-en.pdf';
  document.querySelector('.pdf').textContent=l==='pt'?'Baixar PDF':'Download PDF';
  history.replaceState(null,'',location.pathname+location.search);
   document.documentElement.lang=l==='pt'?'pt-BR':'en';
