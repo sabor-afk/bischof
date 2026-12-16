@@ -9,14 +9,14 @@ async function checkGitHub(token){
  if(!token.startsWith('github_pat_')&&!token.startsWith('gh'))return 'token-format';
  try{
   const result=await fetch(url+'?ref='+encodeURIComponent(branch),{
-   headers:{'User-Agent':'Bischof-Catalogo','Authorization':'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'error'
+   headers:{'User-Agent':'Bischof-Catalogo','Authorization':'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'manual'
   });
   if(!result.ok)return 'github-'+result.status;
   const file=await result.json();
   if(file.type!=='file'||file.path!=='catalogo/produtos.json')return 'file-unavailable';
   verifiedUntil=Date.now()+120000;
   return 'ready';
- }catch{return 'connection-error'}
+ }catch(e){return e instanceof SyntaxError?'response-invalid':'connection-error'}
 }
 export async function onRequest({request,env}){
  const configured=new URL(request.url).origin===origin&&env.CATALOG_GITHUB_TOKEN&&env.CATALOG_PUBLISH_KEY?.length>=32;
