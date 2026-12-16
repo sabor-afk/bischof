@@ -213,6 +213,7 @@ el('actions').innerHTML=section===5?'<button onclick="english=!english;render()"
 if([0,4,5].includes(section))el('actions').insertAdjacentHTML('beforeend','<button onclick="openPublish()">Publicar em testes</button>');
 let v=el('view');
 if(stale){el('actions').insertAdjacentHTML('beforeend','<button id="resetBase">Atualizar base</button>');el('resetBase').onclick=()=>{if(confirm('Substituir os produtos visíveis locais pela última versão publicada? Baixe seus rascunhos antes.')){stale=false;if(save([...structuredClone(initial),...data.filter(x=>(x.hidden||x.archived)&&!initial.some(o=>o.id===x.id||o.code===x.code))],baseArts))location.reload();else stale=true}}}
+if(section===6)return editArts(v);
 if(section===5){
 const brands=new Map, logos=new Map(Object.entries({'Sabor do Alemão':10,Delicks:3,'Serra da Canastra':4,'Mein Haus':5,DaNiza:6,'Disk Salgadinhos':7,Italiana:8,Jerke:9}));
 for(const x of data){
@@ -274,5 +275,6 @@ if(!x.id||y.group!==x.group)y.img=initial.find(o=>o.group===y.group&&o.brand===y
 let next=data.slice();if(x.id)next[i]=y;else{y.id=crypto.randomUUID?.()||String(Date.now());next.unshift(y)}
 if(save(next)){el('drawer').close();go(4);toast('Salvo neste navegador')}}
 el('drawer').showModal()}
+if(location.hash==='#artes')section=6;
 render()
 </script></html>
