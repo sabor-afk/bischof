@@ -33,7 +33,7 @@ window.catalogPrint = async function(root, english, draft=false){
  `;
  const add=(parent,cls,text)=>{let d=document.createElement('div');d.className=cls;if(text)d.textContent=text;parent.append(d);return d};
  const pages=draft?all(root,'.bookend iframe').map(f=>f.contentDocument?.querySelector('.page')):all(root,'.page');
- if(pages.length!==4||pages.some(x=>!x))throw Error('Abertura ainda não carregada');
+ if(pages.length!==3||pages.some(x=>!x))throw Error('Abertura ainda não carregada');
  const copy=(p,n)=>{const c=n.cloneNode(true);c.removeAttribute('id');p.append(c);return c};
  const art=n=>{const el=copy(add(out,'paper'),n);all(el,'[data-img]').forEach(im=>im.src='/catalogo-hd/'+im.dataset.img.padStart(2,'0')+'.webp')};
  document.getElementById('printBook')?.remove();out.append(style);document.body.append(out);
@@ -50,6 +50,15 @@ window.catalogPrint = async function(root, english, draft=false){
  brand=null;
  }
  const fits=()=>col.getBoundingClientRect().height<=1002;
+ function insertArts(nodes){
+ for(const n of nodes){
+ if(n.dataset.pdf!=='1')continue;
+ const paper=add(out,'paper'),photo=copy(paper,q(n,'img')),caption=q(n,'figcaption');
+ photo.classList.add('artPrint');photo.style.cssText='display:block;width:100%;object-fit:contain;height:'+(caption.textContent?'920px':'1121px');
+ if(caption.textContent){const label=add(paper,'');label.style.cssText='padding:18px 36px;text-align:center;font:17px/1.35 Arial;overflow-wrap:anywhere';add(label,'',q(caption,'strong').textContent).style.cssText='font:bold 23px Arial;margin-bottom:8px';add(label,'',q(caption,'span').textContent)}
+ col=next=brand=null;
+ }
+ }
  for(const maker of all(root,'.maker')){
  const head=q(maker,'.makerHead');
  function start(section){
@@ -73,6 +82,7 @@ window.catalogPrint = async function(root, english, draft=false){
  }
  }
  }
+ insertArts(all(maker,'.presentation'));
  }
  // Distribute complete brands across the last spread when only one column is used.
  if(next){
@@ -84,19 +94,15 @@ window.catalogPrint = async function(root, english, draft=false){
    next.prepend(split);
   }
  }
- art(pages[2]);
- const photoPage=out.lastElementChild;
- const productPages=all(out,'.paper').slice(2,-1);
- if(productPages.length>2)out.insertBefore(photoPage,productPages[2]);
- art(pages[3]);
+ insertArts(all(root,'.presentation').filter(n=>!n.closest('.maker')));art(pages[2]);
  const count=all(out,'.paper').length;
  all(out,'.number').forEach((n,i)=>n.textContent=(all(out,'.paper').indexOf(n.closest('.paper'))+1)+' / '+count);
  const imgs=all(out,'img');await Promise.all(imgs.map(im=>{im.loading='eager';return im.decode()}));
  const cache=new Map();
  for(const im of imgs){
   const key=im.src;
-  const large=im.hasAttribute('data-img');
-  if(large&&!['0','1','24','34'].includes(im.dataset.img))continue;
+  const large=im.hasAttribute('data-img')||im.classList.contains('artPrint');
+  if(im.hasAttribute('data-img')&&!['0','1','24','34'].includes(im.dataset.img))continue;
   if(!cache.has(key)){
    const c=document.createElement('canvas'),ratio=Math.min(1,(large?2500:320)/Math.max(im.naturalWidth,im.naturalHeight));
    c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));

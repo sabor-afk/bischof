@@ -30,14 +30,15 @@ export async function onRequest({request,env}){
  if(!crypto.subtle.timingSafeEqual(await hash(request.headers.get('Authorization')||''),await hash('Bearer '+env.CATALOG_PUBLISH_KEY)))return reply(403,'Chave inválida.');
  if(Number(request.headers.get('Content-Length'))>4800000)return reply(413,'Arquivo grande demais.');
  try{
- const {items,revision,testOnly}=await request.json();
+ const {items,revision,testOnly,arts}=await request.json();
  if(!/^[a-f0-9]{40}$/.test(revision)||!Array.isArray(items)||!items.length||items.some(x=>!x.code||!x.name||x.hidden||x.archived))return reply(400,'Confira os produtos.');
- let serialized=JSON.stringify(items,null,2)+'\n';
+ if(!Array.isArray(arts)||arts.some(a=>!a||typeof a.pdf!=='boolean'||a.hidden||['title','description','brand','category','enTitle','enDescription'].some(k=>typeof (a[k]??'')!=='string'||(a[k]||'').length>160)||typeof a.src!=='string'||(a.src!=='/catalogo-hd/24.webp'&&!/^data:image\/webp;base64,UklGR[a-zA-Z0-9+/]+=*$/.test(a.src))))return reply(400,'Confira as artes e atualize o painel.');
+ let serialized=JSON.stringify({items,arts},null,2)+'\n';
  if(testOnly===true){
   const latest=await fetch(url+'?ref='+encodeURIComponent(branch),{headers:{'User-Agent':'Bischof-Catalogo','Authorization':'Bearer '+env.CATALOG_GITHUB_TOKEN.trim(),Accept:'application/vnd.github.raw+json'},redirect:'manual'});
   if(!latest.ok)return reply(502,'Falha ao consultar a versão atual.');
   const raw=await latest.text();
-  if(JSON.stringify(JSON.parse(raw))!==JSON.stringify(items))return reply(409,'A lista mudou. Recarregue o painel.');
+  const prior=JSON.parse(raw);if(JSON.stringify(prior.items||prior)!==JSON.stringify(items)||JSON.stringify(prior.arts||[{src:'/catalogo-hd/24.webp',title:'',description:'',brand:'',category:'',pdf:true}])!==JSON.stringify(arts))return reply(409,'A lista mudou. Recarregue o painel.');
   serialized=raw.trimEnd()+(raw.endsWith('\n\n')?'\n':'\n\n');
  }
  const bytes=enc.encode(serialized);
